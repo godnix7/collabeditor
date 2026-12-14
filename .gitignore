@@ -1,0 +1,8 @@
+node_modules/
+data/
+public/assets/
+public/bundle.js
+*.log
+.env
+certs/
+test-results/

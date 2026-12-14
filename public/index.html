@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CodeRoom: real-time collaborative editor</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main id="lobby" hidden>
+    <h1>CodeRoom</h1>
+    <p>Write code together, live.</p>
+    <button id="create" type="button">Create a new room</button>
+    <form id="join">
+      <label for="room-input">Or join a room</label>
+      <input id="room-input" required maxlength="64" pattern="[A-Za-z0-9_\-]+" title="Letters, numbers, - and _" placeholder="room code">
+      <button>Join</button>
+    </form>
+  </main>
+
+  <div id="app" hidden>
+    <header>
+      <a href="/">CodeRoom</a>
+      <span>Room <strong id="room"></strong></span>
+      <button id="copy" type="button">Copy invite link</button>
+      <label>Language <select id="language"></select></label>
+      <label>Your name <input id="name" maxlength="24"></label>
+      <span id="status" role="status">connecting</span>
+      <ul id="users" aria-label="People in this room"></ul>
+    </header>
+    <div id="editor"></div>
+  </div>
+
+  <script type="module" src="/bundle.js"></script>
+</body>
+</html>
