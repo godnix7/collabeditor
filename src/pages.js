@@ -20,7 +20,7 @@ const footer = () => h('footer.foot', null,
   h('span', null, 'CodeRoom, a final-year engineering project'),
   h('nav', { 'aria-label': 'Footer' }, h('a', { href: '/login' }, 'Log in'), h('a', { href: '/signup' }, 'Sign up'), h('a', { href: '/dashboard' }, 'Rooms')))
 
-const page = (context, cls, ...children) => context.root.replaceChildren(topbar(context), h(`main.${cls}`, { id: 'main' }, children))
+const page = (context, cls, ...children) => context.root.replaceChildren(topbar(context), h(`main.${cls}`, { id: 'main' }, children), cls === 'home' ? footer() : '')
 
 export function home (context) {
   const { app } = context
@@ -53,8 +53,7 @@ export function home (context) {
       h('ol.steps', null,
         step(1, 'Create a room', 'Name it and you are in, with a starter file ready.'),
         step(2, 'Send the invite link', 'Choose whether people join as editors or viewers.'),
-        step(3, 'Code together', 'Edits merge character by character, even after someone has been offline.'))),
-    footer())
+        step(3, 'Code together', 'Edits merge character by character, even after someone has been offline.'))))
   return () => removeEventListener('themechange', paint)
 }
 

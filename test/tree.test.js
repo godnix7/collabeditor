@@ -67,3 +67,10 @@ test('the sandbox is locked down', () => {
   const args = dockerArgs('x', 'python', script).join(' ')
   for (const flag of ['--network none', '--memory 256m', '--pids-limit', '--read-only', '--user 65534:65534', '--cap-drop ALL', '--pull never']) assert.ok(args.includes(flag), flag)
 })
+
+test('format document for C++ and Java indents by brackets and ignores strings', async () => {
+  const { reindent, tidyPython } = await import('../shared/format.js')
+  assert.equal(reindent('int main(){\nif (x) {\ncout << "}{"; // }\n}\nreturn 0;\n}', '  '), 'int main(){\n  if (x) {\n    cout << "}{"; // }\n  }\n  return 0;\n}')
+  assert.equal(reindent('call({\na: 1\n})'), 'call({\n  a: 1\n})')
+  assert.equal(tidyPython('if x:\n\ty = 1   \n\n\n'), 'if x:\n    y = 1\n')
+})

@@ -61,7 +61,9 @@ button.link:disabled { color: var(--muted); cursor: default; }
 .field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; font-weight: 500; font-size: 13px; }
 .field input, .field select { font-weight: 400; font-size: 14px; }
 .check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-.badge { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; height: 20px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); font-size: 12px; white-space: nowrap; text-transform: capitalize; }
+.badge { display: inline-block; line-height: 18px; padding: 0 6px; height: 20px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.badge svg { vertical-align: -2px; margin-right: 4px; }
+.badge::first-letter { text-transform: uppercase; }
 .badge.warn { color: var(--warn); border-color: var(--warn); }
 .avatar { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 600; }
 .avatar.small { width: 20px; height: 20px; font-size: 9px; }

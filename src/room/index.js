@@ -225,6 +225,15 @@ export async function openRoom ({ app, root, stale }, roomId) {
     modal('Keyboard shortcuts', h('dl.keys', null, keys.map(([k, what]) => [h('dt', null, h('kbd', null, k)), h('dd', null, what)])))
   }
 
+  // Ctrl+S anywhere in the room saves a version instead of the browser's "save page".
+  const saveKey = e => {
+    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 's' || e.defaultPrevented) return
+    e.preventDefault()
+    if (!editorHost.contains(e.target)) room.actions.save()
+  }
+  addEventListener('keydown', saveKey)
+  teardown.push(() => removeEventListener('keydown', saveKey))
+
   const points = pointers(room, screen)
   teardown.push(() => points.destroy(), () => room.voice.destroy(), () => run.destroy(), () => room.editor?.destroy())
 

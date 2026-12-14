@@ -71,6 +71,8 @@ function go (path, replace) {
   return render()
 }
 
+// Monaco rejects its own pending work with "Canceled" when a file is closed. It is not a fault.
+addEventListener('unhandledrejection', event => { if (event.reason?.name === 'Canceled') event.preventDefault() })
 addEventListener('popstate', render)
 addEventListener('click', event => {
   const link = event.target.closest?.('a[href^="/"]')
