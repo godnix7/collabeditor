@@ -14,12 +14,12 @@ CodeRoom is a working tool. The interface stays quiet so the code and the people
 
 | Topic | Rule |
 |---|---|
-| Spacing | 8px grid: 4, 8, 16, 24, 32, 48, 64. 4px only inside compact controls. |
-| Type | Inter for UI, JetBrains Mono for code. Scale: 12, 13, 14, 16, 20, 24, 32, 48. Weights 400, 500, 600. |
+| Spacing | 8px grid: 4, 8, 16, 24, 32, 48, 64. 4px only inside compact controls. Exception: 6px and 12px inside dense rows (tabs, tree items, panel padding) where 8 or 16 would waste space. |
+| Type | Inter for UI, JetBrains Mono for code. Scale: 12, 13, 14, 16, 20, 24, 32, 48. Weights 400, 500, 600. Exception: 9 to 11px only for labels drawn on top of code (cursor and pointer names, avatar initials, side tab captions). |
 | Radius | 4px controls, 6px panels and dialogs. Circles only for avatars and status dots. |
 | Borders | 1px `--border`. `--border-strong` for inputs. |
 | Controls | Height 32px (compact 24px, touch 40px). One primary button per view. |
-| Colour | Graphite/slate neutrals, one blue accent, success/warning/error. No other hues in chrome. |
+| Colour | Graphite/slate neutrals, one blue accent, success/warning/error. No other hues in chrome. People colours (cursors, avatars) are a fixed list, each tested for 4.5:1 with white text. |
 | Contrast | WCAG AA: 4.5:1 for text, 3:1 for large text and control outlines. |
 | Focus | 2px accent outline, 1px offset, on every interactive element. |
 | Icons | Lucide only, 16px (20px in empty states), 1.75 stroke. Icon-only buttons have an `aria-label`. |

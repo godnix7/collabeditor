@@ -111,7 +111,7 @@ export async function openRoom ({ app, root, stale }, roomId) {
     },
   })
 
-  const editorBar = h('div.editor-bar', null, tabs, h('div.row.tools', null,
+  const editorBar = h('div.editor-bar', { 'data-area': 'tabs' }, tabs, h('div.row.tools', null,
     button('Find', { icon: 'Search', iconOnly: true, kind: 'ghost', title: 'Find (Ctrl+F)', onclick: () => room.editor.find() }),
     button('More editor actions', { icon: 'Ellipsis', iconOnly: true, kind: 'ghost', onclick: e => menu(e.currentTarget, [
       room.canEdit() && { label: 'Format document  (Shift+Alt+F)', icon: 'AlignLeft', run: () => room.editor.format() },
@@ -239,6 +239,14 @@ export async function openRoom ({ app, root, stale }, roomId) {
 
   room.editor = createEditor(room, { tabs, host: editorHost, onStatus: status, onFile: () => { files.render(); people.render(); points.redraw() } })
   room.editor.editor.onDidScrollChange(() => points.redraw())
+  // Line numbers in the comments panel move with edits above them.
+  let commentTimer = null
+  room.editor.editor.onDidChangeModelContent(() => {
+    if (!room.comments.length) return
+    clearTimeout(commentTimer)
+    commentTimer = setTimeout(() => comments.render(), 300)
+  })
+  teardown.push(() => clearTimeout(commentTimer))
 
   const applyRole = () => {
     screen.classList.toggle('viewer', !room.canEdit())

@@ -74,3 +74,9 @@ test('format document for C++ and Java indents by brackets and ignores strings',
   assert.equal(reindent('call({\na: 1\n})'), 'call({\n  a: 1\n})')
   assert.equal(tidyPython('if x:\n\ty = 1   \n\n\n'), 'if x:\n    y = 1\n')
 })
+
+test('every cursor colour has AA contrast with white text', async () => {
+  const { COLORS } = await import('../lib/api.js')
+  const lum = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0)
+  for (const c of COLORS) assert.ok(1.05 / (lum(c) + 0.05) >= 4.5, c)
+})

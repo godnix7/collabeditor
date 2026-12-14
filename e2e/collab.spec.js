@@ -25,7 +25,12 @@ async function person (browser, name, problems) {
   const context = await browser.newContext({ baseURL: base, acceptDownloads: true })
   const page = await context.newPage()
   page.on('pageerror', e => problems.push(`${name}: ${e.message}`))
-  page.on('console', m => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && problems.push(`${name}: ${m.text()}`))
+  page.on('console', m => {
+    if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) problems.push(`${name}: ${m.text()}`)
+    if (m.type() === 'warning' && /web worker/i.test(m.text())) problems.push(`${name}: ${m.text()}`)
+  })
+  // API errors are expected in some steps; a missing page asset never is.
+  page.on('response', r => { if (r.status() >= 400 && !new URL(r.url()).pathname.startsWith('/api/')) problems.push(`${name}: ${r.status()} ${r.url()}`) })
   await page.goto('/signup')
   await page.getByLabel('Name').fill(name)
   await page.getByLabel('Email').fill(`${name.toLowerCase()}@example.test`)
@@ -151,8 +156,15 @@ test('editing, cursors, mouse pointer, files, run, chat, history and roles', asy
   await alice.locator('.view-lines').click()
   await alice.keyboard.press('Control+Home')
   await alice.keyboard.type('\n')
-  await expect.poll(async () => { await openPanel(bob, 'People'); await openPanel(bob, 'Comments'); return bob.locator('.comment-glyph').count() }).toBeGreaterThan(0)
   expect(before).toContain('main.js:2')
+  await expect(bob.locator('.thread .link')).toHaveText(/main\.js:3$/)
+  await expect(bob.locator('.comment-glyph')).toHaveCount(1)
+  // Find widget icons come from the codicon font; it must load.
+  await bob.locator('.view-lines').click()
+  await bob.keyboard.press('Control+f')
+  await expect(bob.locator('.find-widget .codicon').first()).toBeVisible()
+  expect(await bob.evaluate(() => document.fonts.check('16px codicon'))).toBe(true)
+  await bob.keyboard.press('Escape')
 
   // Follow: Bob jumps to the file Alice is in.
   await openPanel(bob, 'People')

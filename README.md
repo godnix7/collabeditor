@@ -16,7 +16,7 @@ in a sandbox, and never overwrite each other. Final-year engineering project.
 | Talk | Room chat, comments pinned to lines, voice chat (WebRTC) |
 | Accounts | Sign up, log in, password reset; owner, editor and viewer roles; invite links; lock room; remove people |
 | History | Automatic snapshots, named versions, compare, restore; undo only your own edits; download as zip |
-| Reliability | Offline editing that merges on reconnect (survives a page reload); SQLite storage; works across a local network |
+| Reliability | Offline editing that merges on reconnect; edits made offline are kept in the browser even if the tab is closed, and sync the next time the room is opened online; SQLite storage; works across a local network |
 
 ## Run it
 
@@ -58,8 +58,9 @@ Docker on the host, so run it only on a machine where that is acceptable.
 
 1. Sign up, create a room, press **Invite** (copies a link).
 2. The second person opens the link, signs up and lands in the same room.
-3. From another device on the same network, use one of the "on your network" addresses the server prints
-   (allow Node through the firewall if asked). Build the invite link from that address, not `localhost`.
+3. From another device on the same network, use the server's Wi-Fi or Ethernet address: run `ipconfig` and take the
+   IPv4 address of the adapter you are connected with. The server also prints addresses of virtual adapters
+   (VirtualBox `192.168.56.x`, VPNs `100.x`), which other laptops cannot reach. Allow Node through the firewall if asked. Build the invite link from that address, not `localhost`.
 
 Voice chat and one-click copying need a secure page, which `localhost` is but `http://192.168.x.x` is not.
 For other devices, create a certificate and start over HTTPS (accept the browser warning once):
@@ -192,7 +193,7 @@ column), and smoothed on arrival, so they point at the same thing on screens of 
 - Sessions: HS256 JWT in an `HttpOnly`, `SameSite=Lax` cookie; a password change or reset ends old sessions.
 - Cross-site requests and socket hijacking: the `Origin` header must match the host.
 - Every socket checks membership; viewers' document updates are discarded on the server.
-- Rate limits on sign-in, API calls, chat, comments, runs and socket messages; size limits on requests,
+- Rate limits on sign-in, API calls, chat, comments and runs; a message cap on both sockets (a flooding sync socket is closed, which forces a clean resync); size limits on requests,
   socket messages, documents and run output.
 - Strict Content Security Policy; user text is only ever inserted as text.
 - Run containers: no network, 256 MB memory, 1 CPU, 128 processes, read-only filesystem, unprivileged user,
