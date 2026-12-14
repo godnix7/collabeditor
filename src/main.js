@@ -1,135 +1,91 @@
-import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete'
-import { defaultKeymap, indentWithTab } from '@codemirror/commands'
-import { cpp } from '@codemirror/lang-cpp'
-import { css } from '@codemirror/lang-css'
-import { html } from '@codemirror/lang-html'
-import { java } from '@codemirror/lang-java'
-import { javascript } from '@codemirror/lang-javascript'
-import { python } from '@codemirror/lang-python'
-import { bracketMatching, indentOnInput } from '@codemirror/language'
-import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
-import { Compartment, EditorState } from '@codemirror/state'
-import { oneDark } from '@codemirror/theme-one-dark'
-import { drawSelection, EditorView, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view'
-import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next'
-import { WebsocketProvider } from 'y-websocket'
-import * as Y from 'yjs'
+// Router and session. Pages live in pages.js; the room screen is loaded only when needed.
+import '@fontsource/inter/latin-400.css'
+import '@fontsource/inter/latin-500.css'
+import '@fontsource/inter/latin-600.css'
+import '@fontsource/jetbrains-mono/latin-400.css'
+import '@fontsource/jetbrains-mono/latin-500.css'
+import './styles.css'
+import * as pages from './pages.js'
+import { api, errorState, loading, setTheme } from './ui.js'
 
-const $ = id => document.getElementById(id)
-const languages = {
-  javascript: ['JavaScript', () => javascript()],
-  typescript: ['TypeScript', () => javascript({ typescript: true })],
-  python: ['Python', python],
-  java: ['Java', java],
-  cpp: ['C / C++', cpp],
-  html: ['HTML', html],
-  css: ['CSS', css],
+const root = document.getElementById('root')
+const app = { user: null, cleanup: null, go }
+setTheme(localStorage.getItem('theme') || 'dark')
+
+const routes = [
+  [/^\/$/, pages.home, 'Real-time collaborative code editor'],
+  [/^\/signup$/, pages.signup, 'Sign up', 'guest'],
+  [/^\/login$/, pages.login, 'Log in', 'guest'],
+  [/^\/forgot$/, pages.forgot, 'Forgot password'],
+  [/^\/reset$/, pages.reset, 'Reset password'],
+  [/^\/dashboard$/, pages.dashboard, 'Your rooms', 'user'],
+  [/^\/settings$/, pages.settings, 'Settings', 'user'],
+  [/^\/invite\/([\w-]+)$/, pages.invite, 'Join room', 'user'],
+  [/^\/room\/([a-f0-9]+)$/, room, 'Room', 'user'],
+]
+
+async function room (context, id) {
+  context.root.replaceChildren(loading('Opening room'))
+  if (!document.querySelector('link[data-room]')) {
+    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/assets/room.css' })
+    link.dataset.room = ''
+    const styled = new Promise(resolve => { link.onload = link.onerror = resolve })
+    document.head.append(link)
+    await styled
+  }
+  const entry = '/assets/room.js' // not a literal import, so the bundler leaves it alone
+  const { openRoom } = await import(entry)
+  return context.stale() ? undefined : openRoom(context, id)
 }
 
-const room = new URLSearchParams(location.search).get('room')
-if (room && /^[A-Za-z0-9_-]{1,64}$/.test(room)) openRoom(room)
-else showLobby()
-
-function showLobby () {
-  $('lobby').hidden = false
-  const go = code => { location.search = new URLSearchParams({ room: code }) }
-  $('create').onclick = () => go(Array.from(crypto.getRandomValues(new Uint8Array(5)), b => b.toString(16).padStart(2, '0')).join(''))
-  $('join').onsubmit = event => {
-    event.preventDefault()
-    go($('room-input').value)
+let visit = 0
+async function render () {
+  const current = ++visit
+  app.cleanup?.()
+  app.cleanup = null
+  document.querySelectorAll('dialog, .menu').forEach(el => el.remove())
+  let page = pages.notFound
+  let title = 'Page not found'
+  let access
+  let param
+  for (const [pattern, fn, name, need] of routes) {
+    const match = pattern.exec(location.pathname)
+    if (match) { [page, title, access, param] = [fn, name, need, match[1]]; break }
+  }
+  if (access === 'user' && !app.user) return go(`/login?next=${encodeURIComponent(location.pathname)}`, true)
+  if (access === 'guest' && app.user) return go('/dashboard', true)
+  document.title = `${title} - CodeRoom`
+  scrollTo(0, 0)
+  try {
+    const cleanup = await page({ app, root, stale: () => current !== visit }, param)
+    if (current !== visit) cleanup?.()
+    else app.cleanup = cleanup
+  } catch (error) {
+    console.error(error)
+    if (current === visit) root.replaceChildren(errorState(error.message, render))
   }
 }
 
-function openRoom (room) {
-  $('app').hidden = false
-  $('room').textContent = room
-  document.title = `${room} - CodeRoom`
+function go (path, replace) {
+  history[replace ? 'replaceState' : 'pushState'](null, '', path)
+  return render()
+}
 
-  const doc = new Y.Doc()
-  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
-  // disableBc: every change goes through the server, even between tabs of one browser.
-  const provider = new WebsocketProvider(`${protocol}//${location.host}/ws`, room, doc, { disableBc: true })
-  const text = doc.getText('code')
-  const settings = doc.getMap('settings')
+addEventListener('popstate', render)
+addEventListener('click', event => {
+  const link = event.target.closest?.('a[href^="/"]')
+  if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || link.target) return
+  event.preventDefault()
+  go(link.getAttribute('href'))
+})
 
-  // Presence
-  const hue = Math.floor(Math.random() * 360)
-  const user = {
-    name: sessionStorage.getItem('name') || `Guest ${Math.floor(Math.random() * 1000)}`,
-    color: `hsl(${hue} 70% 45%)`,
-    colorLight: `hsl(${hue} 70% 45% / 0.3)`,
-  }
-  provider.awareness.setLocalStateField('user', user)
-  $('name').value = user.name
-  $('name').onchange = () => {
-    user.name = $('name').value.trim() || user.name
-    $('name').value = user.name
-    sessionStorage.setItem('name', user.name)
-    provider.awareness.setLocalStateField('user', { ...user })
-  }
-
-  const showUsers = () => {
-    const items = [...provider.awareness.getStates()].filter(([, state]) => state.user).map(([id, state]) => {
-      const li = document.createElement('li')
-      li.textContent = state.user.name + (id === doc.clientID ? ' (you)' : '')
-      li.style.borderColor = state.user.color
-      return li
-    })
-    $('users').replaceChildren(...items)
-  }
-  provider.awareness.on('change', showUsers)
-  showUsers()
-
-  provider.on('status', ({ status }) => {
-    $('status').textContent = status === 'connected' ? 'connected' : `${status} (edits are kept and will sync)`
-    $('status').className = status
-  })
-
-  // Editor. CodeMirror's own history is left out on purpose: Yjs undo only reverts your edits.
-  const language = new Compartment()
-  const view = new EditorView({
-    parent: $('editor'),
-    state: EditorState.create({
-      doc: text.toString(),
-      extensions: [
-        lineNumbers(),
-        highlightActiveLine(),
-        drawSelection(),
-        indentOnInput(),
-        bracketMatching(),
-        closeBrackets(),
-        autocompletion(),
-        highlightSelectionMatches(),
-        keymap.of([...yUndoManagerKeymap, ...closeBracketsKeymap, ...completionKeymap, ...searchKeymap, ...defaultKeymap, indentWithTab]),
-        oneDark,
-        language.of(javascript()),
-        EditorView.contentAttributes.of({ 'aria-label': 'Shared code editor' }),
-        yCollab(text, provider.awareness, { undoManager: new Y.UndoManager(text) }),
-      ],
-    }),
-  })
-  view.focus()
-
-  // The language is part of the shared document, so everyone sees the same highlighting.
-  const select = $('language')
-  select.replaceChildren(...Object.entries(languages).map(([value, [label]]) => new Option(label, value)))
-  const applyLanguage = () => {
-    const key = Object.hasOwn(languages, settings.get('language')) ? settings.get('language') : 'javascript'
-    select.value = key
-    view.dispatch({ effects: language.reconfigure(languages[key][1]()) })
-  }
-  select.onchange = () => settings.set('language', select.value)
-  settings.observe(applyLanguage)
-  applyLanguage()
-
-  $('copy').onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(location.href)
-      $('copy').textContent = 'Copied!'
-      setTimeout(() => { $('copy').textContent = 'Copy invite link' }, 1500)
-    } catch {
-      // Clipboard needs https or localhost
-      prompt('Copy this invite link:', location.href)
-    }
+async function boot () {
+  try {
+    app.user = (await api('GET', 'me')).user
+    if (app.user?.settings.theme) setTheme(app.user.settings.theme)
+    await render()
+  } catch (error) {
+    root.replaceChildren(errorState(error.message, boot))
   }
 }
+boot()

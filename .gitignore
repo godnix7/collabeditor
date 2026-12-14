@@ -6,3 +6,4 @@ public/bundle.js
 .env
 certs/
 test-results/
+playwright-report/
