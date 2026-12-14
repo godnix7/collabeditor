@@ -7,11 +7,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import zlib from 'node:zlib'
 import { WebSocketServer } from 'ws'
 import { createApi } from './lib/api.js'
-import { loadSecret } from './lib/auth.js'
+import { loadSecret, verify } from './lib/auth.js'
 import { openDb } from './lib/db.js'
+import { createGit } from './lib/git.js'
 import { createHub } from './lib/hub.js'
 import { runnerStatus } from './lib/runner.js'
 import { createSync } from './lib/sync.js'
+import { exportProject } from './shared/tree.js'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 const publicDir = path.join(root, 'public')
@@ -28,8 +30,10 @@ const sameOrigin = req => {
 export function start (port = 3000, dataDir = process.env.DATA_DIR || path.join(root, 'data'), tls) {
   const db = openDb(dataDir)
   const sync = createSync(db)
-  const hub = createHub(db, sync)
-  const api = createApi({ db, secret: loadSecret(dataDir), hub, sync, secure: !!tls })
+  const git = createGit(path.join(dataDir, 'git'), sync)
+  const hub = createHub(db, sync, git)
+  const secret = loadSecret(dataDir)
+  const api = createApi({ db, secret, hub, sync, git, secure: !!tls })
   const zipped = new Map() // file -> gzipped body
 
   function serveFile (req, res, pathname) {
@@ -58,14 +62,32 @@ export function start (port = 3000, dataDir = process.env.DATA_DIR || path.join(
     })
   }
 
+  // Live preview of a room's web files. The page runs in a sandbox with its own opaque origin, so its scripts
+  // cannot read CodeRoom's cookies or call its API; the signed token in the path is what grants access.
+  function preview (req, res, pathname) {
+    const [, , token, ...rest] = pathname.split('/')
+    const claim = verify(token, secret)
+    if (!claim || claim.kind !== 'preview' || !hub.roleOf(claim.room, claim.sub)) return res.writeHead(403).end('This preview link has expired. Reopen the preview.')
+    const want = rest.join('/') || 'index.html'
+    const file = sync.withDoc(claim.room, exportProject).find(f => f.type === 'file' && f.path === want)
+    if (!file) return res.writeHead(404, { 'Content-Type': 'text/plain' }).end(`${want} is not in this project.`)
+    const ext = path.extname(want).toLowerCase()
+    res.writeHead(200, {
+      'Content-Type': { '.html': 'text/html', '.htm': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml' }[ext] ?? 'text/plain',
+      'Cache-Control': 'no-store',
+      'Content-Security-Policy': "sandbox allow-scripts allow-forms allow-modals; default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; connect-src 'none'; frame-ancestors 'self'",
+    }).end(file.content)
+  }
+
   const handler = (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
-    res.setHeader('X-Frame-Options', 'DENY')
-    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss:; worker-src 'self' blob:; media-src 'self' blob:")
     let pathname
     try { pathname = decodeURIComponent(new URL(req.url, 'http://x').pathname) } catch { return res.writeHead(400).end('Bad request') }
     if (pathname.includes('\0')) return res.writeHead(400).end('Bad request')
+    if (pathname.startsWith('/preview/') && req.method === 'GET') return preview(req, res, pathname)
+    res.setHeader('X-Frame-Options', 'DENY')
+    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss:; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'")
     if (pathname.startsWith('/api/')) return api.handle(req, res, pathname, sameOrigin)
     if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end()
     serveFile(req, res, pathname)

@@ -110,3 +110,38 @@ export function restoreProject (doc, saved) {
     }
   })
 }
+
+// Makes the project match a list of {path, content}, keeping ids (and so open tabs and cursors) where paths match.
+// Used after git checkout and clone. Folders that end up empty are removed unless keepFolders is set.
+export function importFiles (doc, files, { keepFolders = false } = {}) {
+  doc.transact(() => {
+    const nodes = readTree(doc)
+    const byPath = new Map([...nodes.values()].map(n => [n.path, n]))
+    const keep = new Set()
+    const folder = path => {
+      if (!path) return ''
+      keep.add(path)
+      const found = byPath.get(path)
+      if (found?.type === 'folder') return found.id
+      const parent = folder(path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '')
+      const id = addNode(doc, { name: path.split('/').pop(), parent, type: 'folder' })
+      byPath.set(path, { id, type: 'folder' })
+      return id
+    }
+    for (const f of files) {
+      keep.add(f.path)
+      const found = byPath.get(f.path)
+      if (found?.type === 'file' && textOf(doc, found.id)) replaceText(textOf(doc, found.id), f.content)
+      else {
+        const dir = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : ''
+        addNode(doc, { name: f.path.split('/').pop(), parent: folder(dir), content: f.content })
+      }
+      folder(f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : '')
+    }
+    for (const n of nodes.values()) {
+      if (keep.has(n.path) || (keepFolders && n.type === 'folder')) continue
+      filesMap(doc).delete(n.id)
+      doc.getMap('contents').delete(n.id)
+    }
+  })
+}
