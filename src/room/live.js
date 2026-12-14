@@ -17,13 +17,13 @@ export function pointers (room, root) {
     if (!region) return null
     const box = region.getBoundingClientRect()
     const msg = { t: 'ptr', area: region.dataset.area, fx: (x - box.left) / box.width, fy: (y - box.top) / box.height }
-    const editor = room.editor?.editor
-    const dom = editor?.getDomNode()
-    if (msg.area === 'editor' && editor.getModel() && dom?.contains(document.elementFromPoint(x, y))) {
-      const rect = dom.getBoundingClientRect()
+    const under = document.elementFromPoint(x, y)
+    const editor = room.editor?.editors().find(e => e.getModel() && e.getDomNode()?.contains(under))
+    if (editor && msg.area.startsWith('editor-')) {
+      const rect = editor.getDomNode().getBoundingClientRect()
       const layout = editor.getLayoutInfo()
       const { lineHeight, charWidth } = metrics(editor)
-      msg.file = room.editor.active()
+      msg.file = room.editor.fileOf(editor)
       msg.line = (y - rect.top + editor.getScrollTop()) / lineHeight
       msg.col = (x - rect.left - layout.contentLeft + editor.getScrollLeft()) / charWidth
     }
@@ -54,8 +54,9 @@ export function pointers (room, root) {
   addEventListener('blur', leave)
 
   const target = msg => {
-    const editor = room.editor?.editor
-    if (msg.file && editor?.getModel() && msg.file === room.editor.active()) {
+    // Over code: the same line and column, in whichever of my editors shows that file.
+    const editor = msg.file && room.editor?.editorFor(msg.file)
+    if (editor) {
       const dom = editor.getDomNode().getBoundingClientRect()
       const { lineHeight, charWidth } = metrics(editor)
       const x = dom.left + editor.getLayoutInfo().contentLeft + msg.col * charWidth - editor.getScrollLeft()

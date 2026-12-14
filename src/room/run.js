@@ -11,7 +11,8 @@ const palettes = {
 const colour = { out: '', err: '\x1b[31m', in: '\x1b[34m', info: '\x1b[90m' }
 const paint = ({ stream, data }) => `${colour[stream] ?? ''}${data}\x1b[0m`
 
-export function createRun (room, host) {
+// host gets the terminal; tools is placed in the bottom panel's header.
+export function createRun (room, host, tools) {
   const status = h('span.muted.run-status', { role: 'status' })
   const note = h('span.badge.warn', { hidden: true })
   const stdin = h('textarea', { rows: 3, placeholder: 'Input passed to the program when it starts (optional)', 'aria-label': 'Program input', spellcheck: 'false' })
@@ -20,14 +21,11 @@ export function createRun (room, host) {
   const runBtn = button('Run', { icon: 'Play', kind: 'primary', class: 'small writes', onclick: () => run() })
   const stopBtn = button('Stop', { icon: 'Square', class: 'small writes', onclick: () => room.send({ t: 'stop' }), hidden: true })
 
-  host.append(
-    h('div.panel-head', null,
-      h('div.row', null, h('h2', null, 'Terminal'), note, status),
-      h('div.row', null,
-        button('Stdin', { icon: 'Keyboard', kind: 'ghost', class: 'small writes', 'aria-expanded': 'false', onclick: e => { stdinBox.hidden = !stdinBox.hidden; e.currentTarget.setAttribute('aria-expanded', String(!stdinBox.hidden)); if (!stdinBox.hidden) stdin.focus() } }),
-        button('Clear my screen', { icon: 'Eraser', iconOnly: true, kind: 'ghost', onclick: () => term.clear() }),
-        stopBtn, runBtn)),
-    stdinBox, screen)
+  tools.append(note, status,
+    button('Stdin', { icon: 'Keyboard', kind: 'ghost', class: 'small writes', 'aria-expanded': 'false', onclick: e => { stdinBox.hidden = !stdinBox.hidden; e.currentTarget.setAttribute('aria-expanded', String(!stdinBox.hidden)); if (!stdinBox.hidden) stdin.focus() } }),
+    button('Clear my screen', { icon: 'Eraser', iconOnly: true, kind: 'ghost', onclick: () => term.clear() }),
+    stopBtn, runBtn)
+  host.append(stdinBox, screen)
 
   const term = new Terminal({ convertEol: true, fontFamily: "'JetBrains Mono', Consolas, monospace", fontSize: 13, theme: palettes[theme()], scrollback: 2000, cursorBlink: false })
   const fit = new FitAddon()
@@ -72,7 +70,7 @@ export function createRun (room, host) {
     line = ''
     runBtn.disabled = !!value
     stopBtn.hidden = !value
-    status.replaceChildren(...value ? [h('span.spinner'), h('span', null, `${value.file} (started by ${value.by}). Type here to send input, Ctrl+D to end it.`)] : [])
+    status.replaceChildren(...value ? [h('span.spinner'), h('span', null, `${value.debug ? 'Debugging' : 'Running'} ${value.file} (${value.by}). Type in the terminal for input, Ctrl+D ends it.`)] : [])
   }
 
   const retheme = () => { term.options.theme = palettes[theme()] }

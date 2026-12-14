@@ -104,7 +104,7 @@ export function commentsPanel (room, host) {
   function start (line) {
     const fileId = room.editor.active()
     if (!fileId) return
-    const anchor = room.editor.anchorFor(line)
+    const anchor = room.editor.anchorFor(fileId, line)
     const file = readTree(room.doc).get(fileId)
     const close = () => composer.replaceChildren()
     composer.replaceChildren(h('div.thread.new', null,
@@ -120,7 +120,7 @@ export function commentsPanel (room, host) {
     const drafts = new Map([...list.querySelectorAll('textarea')].filter(t => t.value).map(t => [t.closest('[data-thread]').dataset.thread, [t.value, t === document.activeElement]]))
     list.replaceChildren(...roots.map(c => {
       const file = nodes.get(c.fileId)
-      const line = file ? room.editor?.lineOf(c) ?? c.line : c.line
+      const line = file ? room.editor.lineOf(c.fileId, c.anchor, c.line) : c.line
       const body = m => h('div', null, h('p.meta', null, avatar(m, '.small'), h('strong', null, m.name), h('time', null, ago(m.created))), h('p', null, m.text))
       return h(`li.thread${c.resolved ? '.resolved' : ''}`, { 'data-thread': c.id },
         h('div.row.between', null,
@@ -135,7 +135,7 @@ export function commentsPanel (room, host) {
       box.value = value
       if (focused) box.focus()
     }
-    if (!roots.length) list.append(h('li.none', null, empty('MessageCircle', 'No comments', 'Click the margin beside a line number to pin one.')))
+    if (!roots.length) list.append(h('li.none', null, empty('MessageCircle', 'No comments', 'Right-click a line and choose Add comment, or press Ctrl+Alt+M.')))
   }
   return { render, start }
 }

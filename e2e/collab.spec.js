@@ -158,12 +158,12 @@ test('editing, cursors, mouse pointer, files, run, chat, history and roles', asy
   await alice.keyboard.type('\n')
   expect(before).toContain('main.js:2')
   await expect(bob.locator('.thread .link')).toHaveText(/main\.js:3$/)
-  await expect(bob.locator('.comment-glyph')).toHaveCount(1)
+  await expect(bob.locator('.comment-mark')).toHaveCount(1)
   // Find widget icons come from the codicon font; it must load.
   await bob.locator('.view-lines').click()
   await bob.keyboard.press('Control+f')
   await expect(bob.locator('.find-widget .codicon').first()).toBeVisible()
-  expect(await bob.evaluate(() => document.fonts.check('16px codicon'))).toBe(true)
+  expect(await bob.evaluate(async () => (await document.fonts.load('16px codicon')).length)).toBeGreaterThan(0)
   await bob.keyboard.press('Escape')
 
   // Follow: Bob jumps to the file Alice is in.
