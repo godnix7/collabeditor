@@ -13,8 +13,30 @@ export function createFiles (room, host) {
     h('div.row', null,
       button('New file', { icon: 'FilePlus', iconOnly: true, kind: 'ghost', class: 'writes', onclick: () => create('', 'file') }),
       button('New folder', { icon: 'FolderPlus', iconOnly: true, kind: 'ghost', class: 'writes', onclick: () => create('', 'folder') }),
+      button('Upload files', { icon: 'Upload', iconOnly: true, kind: 'ghost', class: 'writes', onclick: () => picker.click() }),
       button('Download as zip', { icon: 'Download', iconOnly: true, kind: 'ghost', onclick: () => room.actions.download() })))
-  host.append(head, list)
+  const picker = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': 'Upload files', onchange: () => { upload(picker.files, ''); picker.value = '' } })
+  host.append(head, list, picker)
+
+  // Files from this computer become project files (text only, up to 1 MB each).
+  async function upload (fileList, parent) {
+    if (!room.canEdit()) return
+    const skipped = []
+    let added = 0
+    for (const file of [...fileList].slice(0, 50)) {
+      const text = file.size <= 1024 * 1024 ? await file.text() : null
+      if (text === null || text.includes('\0')) { skipped.push(file.name); continue }
+      const base = file.name.replace(/[^A-Za-z0-9 _.-]/g, '_').slice(0, 56)
+      if (!nameOk(base)) { skipped.push(file.name); continue }
+      const nodes = readTree(doc)
+      let name = base
+      for (let n = 2; clash(nodes, parent, name); n++) name = base.replace(/(\.[^.]*)?$/, ext => ` (${n})${ext ?? ''}`)
+      const id = addNode(doc, { name, parent, content: text })
+      if (++added === 1) room.editor.show(id)
+    }
+    if (added) toast(`Added ${added} ${added === 1 ? 'file' : 'files'}.`)
+    if (skipped.length) toast(`Skipped ${skipped.join(', ')}: only text files up to 1 MB can be added.`, 'err')
+  }
 
   const sorted = (nodes, parent) => [...nodes.values()].filter(n => n.parent === parent)
     .sort((a, b) => Number(b.type === 'folder') - Number(a.type === 'folder') || a.name.localeCompare(b.name))
@@ -155,8 +177,15 @@ export function createFiles (room, host) {
   }
 
   // Dropping on empty space moves to the project root.
-  list.ondragover = e => { if (drag && canMove(readTree(doc), drag, '')) e.preventDefault() }
-  list.ondrop = e => { e.preventDefault(); if (drag) move(drag, ''); drag = null }
+  // Dropping on empty space moves to the project root; files dragged in from the computer are uploaded.
+  const fromComputer = e => !drag && e.dataTransfer?.types.includes('Files')
+  list.ondragover = e => { if ((drag && canMove(readTree(doc), drag, '')) || (fromComputer(e) && room.canEdit())) e.preventDefault() }
+  list.ondrop = e => {
+    e.preventDefault()
+    if (fromComputer(e)) upload(e.dataTransfer.files, '')
+    else if (drag) move(drag, '')
+    drag = null
+  }
 
   return { render, create }
 }

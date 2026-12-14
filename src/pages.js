@@ -157,6 +157,9 @@ export function reset (context) {
 export async function dashboard (context) {
   const list = h('div.dash-list', null, loading('Loading your rooms'))
   const [nameRow, name] = field('New room name', { required: true, maxlength: 60, placeholder: 'e.g. Data structures lab' })
+  const template = h('select', { 'aria-label': 'Starter project' }, h('option', { value: '' }, 'Welcome file'))
+  api('GET', 'templates').then(({ templates }) => template.append(...templates.map(t => h('option', { value: t.id }, t.label)))).catch(() => {})
+  const templateRow = h('label.field', null, h('span', null, 'Start with'), template)
   const [codeRow, code] = field('Invite link or code', { required: true, maxlength: 300 })
   const action = (rows, label, kind, run) => h('form.panel.inline-form', {
     onsubmit: async event => {
@@ -167,7 +170,7 @@ export async function dashboard (context) {
   page(context, 'dash',
     h('h1', null, 'Your rooms'),
     h('div.dash-actions', null,
-      action(nameRow, 'Create room', '.primary', () => api('POST', 'rooms', { name: name.value })),
+      action([nameRow, templateRow], 'Create room', '.primary', () => api('POST', 'rooms', { name: name.value, template: template.value })),
       action(codeRow, 'Join room', '', () => api('POST', 'join', { code: code.value }))),
     list)
 

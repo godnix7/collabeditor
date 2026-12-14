@@ -10,7 +10,7 @@ in a sandbox, and never overwrite each other. Final-year engineering project.
 | Area | What works |
 |---|---|
 | Editor | Monaco (the VS Code engine): highlighting, completion, minimap, multi-cursor, find/replace, format document, dark and light themes, keyboard shortcuts |
-| Projects | Files and folders: create, rename, delete, drag to move; tabs; quick open; all synced live |
+| Projects | Files and folders: create, rename, delete, drag to move; upload files from the computer (button or drag in); starter templates (JavaScript, Python, C++, Java, web page); tabs; quick open; all synced live |
 | Presence | Named, coloured cursors and selections; live mouse pointers; avatar list; which file each person has open; follow mode; typing indicators |
 | Run | JavaScript, Python, C++ and Java in Docker containers with time and memory limits and no network; shared terminal with input |
 | Talk | Room chat, comments pinned to lines, voice chat (WebRTC) |
@@ -256,7 +256,7 @@ comments, follow, restore, offline merge, zip download, viewer role, removal, vo
 generated audio track instead of a microphone), 404 and form errors. `e2e/ide.spec.js` adds, again with two
 browsers: command palette, split editors, search and replace, problems, debugging (one person starts, the other
 steps), git, the AI assistant (chat, fix with review and undo, inline completion), live preview, extensions,
-the keyboard shortcut editor and settings. Every test fails on any browser console error or missing file.
+the keyboard shortcut editor, settings, starter templates and file upload. Every test fails on any browser console error or missing file.
 An accessibility scan (axe, WCAG 2 A and AA) covers every page, view, panel and dialog in both themes; the
 insides of the editor, terminal and preview frame are excluded.
 

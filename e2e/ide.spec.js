@@ -245,3 +245,34 @@ test('keyboard shortcut editor and settings apply immediately and persist', asyn
   expect(await alice.evaluate(() => window.__coderoom.commands.keyFor('run.start'))).toBe('Ctrl+Alt+R')
   expect(problems).toEqual([])
 })
+
+test('starter templates and uploading files from the computer', async ({ browser }) => {
+  const problems = []
+  const alice = await person(browser, 'Alice', problems)
+  const bob = await person(browser, 'Bob', problems)
+  await alice.goto('/dashboard')
+  await alice.getByLabel('New room name').fill('Web lab')
+  await alice.getByLabel('Starter project').selectOption('web')
+  await alice.getByRole('button', { name: 'Create room' }).click()
+  await expect(alice.locator('.tree-item', { hasText: 'index.html' })).toBeVisible()
+  await expect(alice.locator('.tree-item', { hasText: 'main.js' })).toHaveCount(0)
+  const id = new URL(alice.url()).pathname.split('/').pop()
+  const { code } = await (await alice.context().request.post(`/api/rooms/${id}/invite`, { data: { role: 'editor' } })).json()
+  await bob.goto(`/invite/${code}`)
+  await expect(bob.locator('.tree-item', { hasText: 'script.js' })).toBeVisible()
+  await bob.getByRole('tab', { name: 'Preview' }).click()
+  await bob.frameLocator('iframe[title="Live preview"]').getByRole('button', { name: 'Clicked 0 times' }).click()
+  await expect(bob.frameLocator('iframe[title="Live preview"]').getByRole('button')).toHaveText('Clicked 1 times')
+
+  await alice.locator('input[type=file]').setInputFiles([
+    { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('Remember the viva on Monday\n') },
+    { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71, 0, 0]) },
+  ])
+  await expect(alice.locator('.toast.err')).toContainText('photo.png')
+  await expect(bob.locator('.tree-item', { hasText: 'notes.txt' })).toBeVisible()
+  await expect(bob.locator('.tree-item', { hasText: 'photo.png' })).toHaveCount(0)
+  await bob.locator('.tree-item', { hasText: 'notes.txt' }).click()
+  await expect.poll(() => value(bob)).toBe('Remember the viva on Monday\n')
+  // The test expects the error toast for the image, so it is not counted as a problem.
+  expect(problems).toEqual([])
+})
