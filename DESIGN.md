@@ -18,11 +18,11 @@ CodeRoom is a working tool. The interface stays quiet so the code and the people
 | Type | Inter for UI, JetBrains Mono for code. Scale: 12, 13, 14, 16, 20, 24, 32, 48. Weights 400, 500, 600. Exception: 9 to 11px only for labels drawn on top of code (cursor and pointer names, avatar initials, side tab captions). |
 | Radius | 4px controls, 6px panels and dialogs. Circles only for avatars and status dots. |
 | Borders | 1px `--border`. `--border-strong` for inputs. |
-| Controls | Height 32px (compact 24px, touch 40px). One primary button per view. |
+| Controls | Height 32px (compact 24px, touch 40px). One primary button per view. Activity bar 48px wide with 40px targets. |
 | Colour | Graphite/slate neutrals, one blue accent, success/warning/error. No other hues in chrome. People colours (cursors, avatars) are a fixed list, each tested for 4.5:1 with white text. |
 | Contrast | WCAG AA: 4.5:1 for text, 3:1 for large text and control outlines. |
 | Focus | 2px accent outline, 1px offset, on every interactive element. |
-| Icons | Lucide only, 16px (20px in empty states), 1.75 stroke. Icon-only buttons have an `aria-label`. |
+| Icons | Lucide only, 16px (20px in empty states and the activity bar), 1.75 stroke. Icon-only buttons have an `aria-label`. |
 | Motion | 120ms ease for hover and panels. Respect `prefers-reduced-motion`. |
 | Copy | Short, concrete, sentence case. Buttons say what they do. No filler. |
 

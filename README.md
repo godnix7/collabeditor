@@ -16,6 +16,14 @@ in a sandbox, and never overwrite each other. Final-year engineering project.
 | Talk | Room chat, comments pinned to lines, voice chat (WebRTC) |
 | Accounts | Sign up, log in, password reset; owner, editor and viewer roles; invite links; lock room; remove people |
 | History | Automatic snapshots, named versions, compare, restore; undo only your own edits; download as zip |
+| Workbench | Activity bar, split editors (Ctrl+\\), command palette (Ctrl+Shift+P, F1), go to file (Ctrl+P), status bar |
+| Search | Search across every file with match case, whole word and regular expressions; replace all |
+| Problems | Syntax and compiler errors checked in the sandbox as you type (all four languages), plus the editor's own JavaScript, JSON, CSS and HTML checks; shared by the room |
+| Debugger | Breakpoints (shared, and they move with edits), step over, into and out, continue, variables and call stack, for JavaScript and Python; everyone sees the paused line |
+| Git | Per-room repository: init, status, diff, stage, unstage, discard, commit, branches, history with per-commit diffs, clone of public repositories |
+| AI assistant | Chat about the open file, Explain, Fix (shown as a diff to review before applying, undoable), inline completions; Claude with your own key, or a stub mode without one |
+| Extensions | Extensions panel with six built-in extensions: language snippets, bracket pair colours, TODO highlighter, word count, format on save, live web preview |
+| Settings | Settings dialog (editor, AI provider and key), keyboard shortcut editor with recording and conflict warnings |
 | Reliability | Offline editing that merges on reconnect; edits made offline are kept in the browser even if the tab is closed, and sync the next time the room is opened online; SQLite storage; works across a local network |
 
 ## Run it
@@ -83,6 +91,21 @@ HTTPS_CERT=certs/cert.pem HTTPS_KEY=certs/key.pem npm start
 | `ICE_SERVERS` | `[]` | JSON list of STUN/TURN servers, needed for voice across different networks |
 | `RUN_TIMEOUT_S` | 30 | Time limit per run |
 | `SNAPSHOT_S` | 120 | Seconds between automatic snapshots |
+| `ANTHROPIC_API_KEY` | none | Optional server-wide Claude key, used for people who chose Claude but saved no key of their own |
+| `GIT_ALLOW_PRIVATE` | off | `1` allows cloning from this machine's own network (tests, a local Git server) |
+
+### The AI assistant (needs your key for real answers)
+
+Without a key the assistant runs in **stub mode**: it answers from simple local rules, so every AI feature can be
+tried and demonstrated. For real answers from Claude:
+
+1. Get an API key from the Claude Console (console.anthropic.com).
+2. In a room, open **Settings** (gear icon, or Ctrl+,), choose **Anthropic Claude** as the provider, paste the key
+   and press **Save key**. Pick a model (Claude Opus 5.5 by default).
+
+The key is stored on the server and never sent back to the browser. Requests use that person's key and are billed
+to their account. Server-side refusal fallback is turned on, so if Claude declines a request it is retried on
+another model automatically.
 
 ## Screenshots
 
@@ -95,6 +118,16 @@ HTTPS_CERT=certs/cert.pem HTTPS_KEY=certs/key.pem npm start
 | ![Settings](docs/screens/settings-desktop.png) Settings | ![Not found](docs/screens/not-found-desktop.png) 404 |
 | ![Chat](docs/screens/room-chat.png) Chat | ![Comments](docs/screens/room-comments.png) Comments |
 | ![History](docs/screens/room-history.png) History | |
+
+The IDE features:
+
+| | |
+|---|---|
+| ![Source control](docs/screens/room-git.png) Source control | ![Search](docs/screens/room-search.png) Search |
+| ![Debugger paused at a breakpoint](docs/screens/room-debug.png) Debugger | ![Problems](docs/screens/room-problems.png) Problems |
+| ![AI assistant](docs/screens/room-ai.png) AI assistant | ![Live preview](docs/screens/room-preview.png) Live preview |
+| ![Split editors and the command palette](docs/screens/room-split-palette.png) Split editors, command palette | ![Extensions](docs/screens/room-extensions.png) Extensions |
+| ![Settings](docs/screens/room-settings.png) Settings | ![Keyboard shortcuts](docs/screens/room-shortcuts.png) Keyboard shortcuts |
 
 Mobile:
 
@@ -142,10 +175,14 @@ Two sockets per person, on purpose:
 | `lib/api.js` | Accounts, rooms, invites |
 | `lib/sync.js` | Yjs sync server and persistence; drops viewers' edits |
 | `lib/hub.js` | Room channel |
-| `lib/runner.js` | Sandboxed code execution |
+| `lib/runner.js` | Sandboxed code execution, the problem checker and debug sessions |
+| `lib/debug/` | The two small debuggers that run inside the sandbox (Python `sys.settrace`, Node inspector protocol) |
+| `lib/git.js` | One git repository per room (isomorphic-git), synced with the shared project |
+| `lib/ai.js` | The assistant: Claude through the Anthropic SDK, or stub answers |
 | `lib/db.js`, `lib/auth.js`, `lib/mail.js` | Schema, hashing and tokens, reset mail |
 | `shared/` | Project tree model and formatter, used by server and browser |
 | `src/` | Browser app (plain JavaScript, no framework) |
+| `src/room/` | The workbench: editor groups, commands, files, search, source control, debugger, problems, AI, extensions, settings |
 | `DESIGN.md` | Design rules |
 
 ## How the sync works
@@ -208,14 +245,20 @@ npm run e2e       # two real browsers (needs Chrome, or set PW_CHANNEL=msedge)
 ```
 
 `npm test` covers convergence, offline merge, roles, lock, kick, restore, restart, authentication, origin and
-path checks, password reset and the runner. The Docker network and memory test runs only when Docker is up.
+path checks, password reset, the runner, both debuggers (breakpoint, variables, step into, continue), the problem
+checker for all four languages, git (init to clone, against a real `git http-backend` server), the AI assistant
+(stub mode, and a stand-in Claude API that checks the key, model and fallback setting), and preview links.
+The Docker network and memory test runs only when Docker is up.
 
 `npm run e2e` drives two browsers through: sign up, invite, live editing and cursors, per-user undo, mouse
 pointer position, running code with input from the other person, folders, drag to move, rename, chat,
 comments, follow, restore, offline merge, zip download, viewer role, removal, voice connection (with a
-generated audio track instead of a microphone), 404 and form errors, and fails on any browser console error.
-An accessibility scan (axe, WCAG 2 A and AA) covers the main pages in both themes; the insides of the editor and
-terminal widgets are excluded.
+generated audio track instead of a microphone), 404 and form errors. `e2e/ide.spec.js` adds, again with two
+browsers: command palette, split editors, search and replace, problems, debugging (one person starts, the other
+steps), git, the AI assistant (chat, fix with review and undo, inline completion), live preview, extensions,
+the keyboard shortcut editor and settings. Every test fails on any browser console error or missing file.
+An accessibility scan (axe, WCAG 2 A and AA) covers every page, view, panel and dialog in both themes; the
+insides of the editor, terminal and preview frame are excluded.
 
 Verified with Docker 29.7 on Windows: all four languages, the no-network and memory limits, and
 `docker compose up` running a program in a sandbox container.
@@ -225,7 +268,13 @@ Verified with Docker 29.7 on Windows: all four languages, the no-network and mem
 - One server process. Several would need shared storage and message passing between them.
 - Voice is a mesh, sensible up to about six people; across networks it needs a TURN server.
 - Format document for C++ and Java re-indents by brackets only; for Python it only tidies whitespace.
-- Completion for Python, Java and C++ offers words and a few snippets, not full language intelligence.
+- Completion for Python, Java and C++ offers words and a few snippets, not full language intelligence
+  (no language servers); the AI completions fill some of that gap when a key is set.
+- The debugger supports JavaScript and Python. C++ and Java would need gdb and jdb in the images.
+- Git has no push or pull: pushing needs each person's own credentials for the remote. Clone works for public
+  repositories; binary files stay in the repository but are not shown in the editor.
+- Extensions are built in. Loading extensions from strangers into a shared editor would run their code in
+  everyone's browser, so new ones are added in `src/room/extensions.js`.
 - A run is one program from the project: no package installation, and Java files must not declare a `package`.
 - On phones the editor works for reading and small edits; Monaco is not designed for touch.
 
@@ -287,3 +336,28 @@ through Redis, move storage to PostgreSQL, and run code on separate worker machi
 **What was the hardest bug?**
 Writing presence while the editor was still processing a keystroke made the cursor renderer call itself. The fix
 was to redraw remote cursors after the editor finishes its own events (`src/room/editor.js`).
+
+**How does the debugger work, when the code runs in a sandbox with no network?**
+A small debugger runs inside the container next to the program. For Python it uses `sys.settrace`, which calls it
+on every line; for JavaScript it starts Node with the inspector on the container's own loopback and drives it over
+the DevTools protocol. It reports each pause as a marked line on standard error, which the server turns into a
+message for the whole room. Commands (step, continue) go the other way as small files written with `docker exec`.
+
+**How do breakpoints and comments stay on the right line while people type?**
+They are stored as Yjs relative positions: "just before this character" rather than "line 12". As text is added
+above, the character moves and so does the breakpoint.
+
+**Where does git keep its data, and why not in the shared document?**
+Each room has a real git repository on the server (isomorphic-git, pure JavaScript). Before every command the
+shared project is written out as the working tree. Commits, branches and history are not text being typed
+together, so they do not belong in the CRDT; and keeping them on the server means a viewer cannot change them.
+
+**Is the AI key safe?**
+It is stored on the server, used only for that person's requests, and never sent back to any browser. The
+browser only learns whether a key is saved.
+
+**Why are extensions built in instead of downloadable?**
+An extension runs inside the editor of everyone who enables it, in a room shared with other people. Loading code
+from strangers there would be a security hole. The extension API (commands, decorations, status bar, panels) is
+the same one a plugin system would use, so opening it up later means adding a trusted source and review.
+

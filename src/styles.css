@@ -145,7 +145,7 @@ kbd { display: inline-block; padding: 0 6px; background: var(--raised); border: 
 .swatch { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--border-strong); border-radius: 4px; color: #fff; cursor: pointer; }
 
 /* ---------- Room: activity bar | side view | editors over panel | room panels ---------- */
-.room { --left: 256px; --side: 344px; display: grid; height: 100vh; height: 100dvh; grid-template: 'head head head head' 48px 'act left center side' minmax(0, 1fr) 'status status status status' 24px / 48px var(--left) minmax(0, 1fr) var(--side); overflow: hidden; }
+.room { --left: 256px; --side: 360px; display: grid; height: 100vh; height: 100dvh; grid-template: 'head head head head' 48px 'act left center side' minmax(0, 1fr) 'status status status status' 24px / 48px var(--left) minmax(0, 1fr) var(--side); overflow: hidden; }
 .room.hide-left { --left: 0px; }
 .room.hide-side { --side: 0px; }
 .room.hide-left .left, .room.hide-side .side { visibility: hidden; }
@@ -301,7 +301,7 @@ kbd { display: inline-block; padding: 0 6px; background: var(--raised); border: 
 
 .side { grid-area: side; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); border-left: 1px solid var(--border); }
 .side-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 40px; flex: none; border-bottom: 1px solid var(--border); }
-.side-tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 0; background: none; border: 0; color: var(--muted); font-size: 11px; line-height: 1.3; cursor: pointer; }
+.side-tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 0; padding: 0 2px; background: none; border: 0; color: var(--muted); font-size: 11px; line-height: 1.3; letter-spacing: -0.01em; cursor: pointer; }
 .side-tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .side-tab svg { width: 15px; height: 15px; }
 .side-tab[aria-selected='true'] { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
@@ -360,7 +360,10 @@ kbd { display: inline-block; padding: 0 6px; background: var(--raised); border: 
 .check.small { font-size: 12px; }
 
 /* Command palette and shortcut editor */
-.quick li[aria-selected='true'] button { background: var(--raised); box-shadow: inset 2px 0 0 var(--accent); }
+.quick .option { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: 4px; font: 13px var(--mono); cursor: pointer; }
+.quick .option:hover { background: var(--raised); }
+.quick .option[aria-selected='true'] { background: var(--raised); box-shadow: inset 2px 0 0 var(--accent); }
+.quick .option span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quick button span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quick button kbd { flex: none; }
 .hint { font-size: 12px; }
@@ -398,6 +401,9 @@ button.status-item:hover { background: var(--raised); color: var(--text); }
 /* ---------- Smaller screens: side views and room panels become drawers ---------- */
 @media (max-width: 1180px) {
   .command-center kbd { display: none; }
+  /* Icons only; the label stays for screen readers and as the tooltip. */
+  .side-tab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .side-tab svg { width: 18px; height: 18px; }
   .room { --left: 232px; --side: 312px; }
 }
 @media (max-width: 960px) {
@@ -411,7 +417,7 @@ button.status-item:hover { background: var(--raised); color: var(--text); }
   .command-center { width: auto; }
   .room-head h1 { max-width: 120px; }
   .tree .more, .change .btn.icon { opacity: 1; }
-  .tree li, .menu button, .quick button, .change { height: 40px; }
+  .tree li, .menu button, .quick button, .quick .option, .change { height: 40px; }
   .groups.split { flex-direction: column; }
   .group + .group { border-left: 0; border-top: 1px solid var(--border); }
 }

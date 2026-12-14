@@ -82,9 +82,12 @@ export function createCommands (room) {
         items = files().filter(n => match(n.path, value)).slice(0, 30).map(n => ({ label: n.path, icon: 'File', run: () => room.editor.show(n.id, { focusEditor: true }) }))
       }
       at = Math.min(at, Math.max(0, items.length - 1))
-      listEl.replaceChildren(...items.length ? items.map((item, i) => h('li', { role: 'option', 'aria-selected': String(i === at) },
-        h('button', { type: 'button', tabindex: '-1', onclick: () => pick(i) }, item.icon && icon(item.icon, 14), h('span', null, item.label), item.key ? h('kbd', null, item.key) : null)))
-        : [h('li.none', null, h('p.muted', null, input.value.startsWith('>') ? 'No matching commands' : 'No matching files'))])
+      // Focus stays in the input; the active option is announced through aria-activedescendant.
+      listEl.replaceChildren(...items.length ? items.map((item, i) => h('li.option', { role: 'option', id: `palette-${i}`, 'aria-selected': String(i === at), onclick: () => pick(i) },
+        item.icon && icon(item.icon, 14), h('span', null, item.label), item.key ? h('kbd', null, item.key) : null))
+        : [h('li.none', { role: 'presentation' }, h('p.muted', null, input.value.startsWith('>') ? 'No matching commands' : 'No matching files'))])
+      if (items.length) input.setAttribute('aria-activedescendant', `palette-${at}`)
+      else input.removeAttribute('aria-activedescendant')
       listEl.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
     }
     const pick = i => { const item = items[i]; close(); item?.run() }

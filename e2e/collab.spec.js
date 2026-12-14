@@ -287,5 +287,36 @@ test('pages meet WCAG AA in both themes', async ({ browser }) => {
       for (const v of violations) found.push(`${theme} ${route === room ? '/room' : route} ${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`)
     }
   }
+  // Every view, panel and dialog of the room.
+  const scan = async label => {
+    const { violations } = await new AxeBuilder({ page: erin }).withTags(['wcag2a', 'wcag2aa']).exclude('.monaco-editor').exclude('.xterm').exclude('iframe').analyze()
+    for (const v of violations) found.push(`${label} ${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`)
+  }
+  await erin.goto(room)
+  await erin.waitForSelector('.monaco-editor')
+  for (const theme of ['dark', 'light']) {
+    await erin.evaluate(t => { document.documentElement.dataset.theme = t }, theme)
+    for (const view of ['Search', 'Source control', 'Run and debug', 'Extensions']) {
+      await erin.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: view }).click()
+      await erin.waitForTimeout(300)
+      await scan(`${theme} view ${view}`)
+    }
+    for (const tab of ['Chat', 'Comments', 'History', 'AI', 'Preview']) {
+      await erin.getByRole('tab', { name: tab }).click()
+      await scan(`${theme} panel ${tab}`)
+    }
+    await erin.getByRole('tab', { name: /Problems/ }).click()
+    await scan(`${theme} problems`)
+    await erin.getByRole('button', { name: 'Command palette' }).click()
+    await scan(`${theme} palette`)
+    await erin.keyboard.press('Escape')
+    await erin.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: 'Settings' }).click()
+    await scan(`${theme} settings`)
+    await erin.keyboard.press('Escape')
+    await erin.locator('.monaco-editor').first().click()
+    await erin.keyboard.press('Control+Alt+K')
+    await scan(`${theme} shortcuts`)
+    await erin.keyboard.press('Escape')
+  }
   expect(found).toEqual([])
 })

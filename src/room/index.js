@@ -137,7 +137,7 @@ export async function openRoom ({ app, root, stale }, roomId) {
   let current = null
   function addSidePanel (key, iconName, label) {
     const host = h('div.side-panel', { role: 'tabpanel', 'aria-label': label, hidden: true })
-    const tab = h('button.side-tab', { type: 'button', role: 'tab', 'data-panel': key, 'aria-selected': 'false', onclick: () => showPanel(key) }, icon(iconName), h('span', null, label))
+    const tab = h('button.side-tab', { type: 'button', role: 'tab', title: label, 'data-panel': key, 'aria-selected': 'false', onclick: () => showPanel(key) }, icon(iconName), h('span', null, label))
     sideHosts[key] = host
     sideTabList.append(tab)
     side.append(host)

@@ -165,8 +165,8 @@ export function createExtensions (room, hooks) {
           h('div.ext-body', null,
             h('div.row.between', null, h('strong', null, ext.name), h('span.badge', null, on ? 'Enabled' : 'Disabled')),
             h('p.muted', null, ext.description),
-            h('div.row.between', null, h('span.muted.small', null, 'CodeRoom · built in'),
-              button(on ? `Disable ${ext.name}` : `Enable ${ext.name}`, { class: 'small', kind: on ? '' : 'primary', onclick: async () => { await setEnabled(ext, !on); draw() } }))))
+            h('div.row.between', null, h('span.muted.small', null, 'Built in'),
+              h(`button.btn.small${on ? '' : '.primary'}`, { type: 'button', 'aria-label': `${on ? 'Disable' : 'Enable'} ${ext.name}`, onclick: async () => { await setEnabled(ext, !on); draw() } }, on ? 'Disable' : 'Enable'))))
       }))
     }
     search.oninput = draw
