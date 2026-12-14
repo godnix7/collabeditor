@@ -196,8 +196,8 @@ export function createEditor (room, { tabs, host, onStatus, onFile }) {
 
   function renderTabs () {
     const nodes = readTree(doc)
-    tabs.replaceChildren(...open.map(id => h(`div.tab${id === active ? '.active' : ''}`, { role: 'presentation' },
-      h('button.tab-name', { type: 'button', role: 'tab', 'aria-selected': String(id === active), title: nodes.get(id)?.path, onclick: () => { stopFollow(); show(id); editor.focus() }, onauxclick: e => e.button === 1 && close(id) }, icon('File', 14), h('span', null, nodes.get(id)?.name ?? '')),
+    tabs.replaceChildren(...open.map(id => h(`div.tab${id === active ? '.active' : ''}`, null,
+      h('button.tab-name', { type: 'button', 'aria-current': id === active ? 'page' : null, title: nodes.get(id)?.path, onclick: () => { stopFollow(); show(id); editor.focus() }, onauxclick: e => e.button === 1 && close(id) }, icon('File', 14), h('span', null, nodes.get(id)?.name ?? '')),
       button(`Close ${nodes.get(id)?.name}`, { icon: 'X', iconOnly: true, kind: 'ghost', onclick: () => close(id) }))))
     sessionStorage.setItem(storageKey, JSON.stringify({ open, active }))
     tabs.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })

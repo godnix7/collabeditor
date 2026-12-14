@@ -1,0 +1,7 @@
+node_modules
+data
+certs
+.git
+test-results
+playwright-report
+public/assets

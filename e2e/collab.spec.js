@@ -1,4 +1,5 @@
 // Two real browsers, two accounts, one room.
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -36,6 +37,7 @@ async function person (browser, name, problems) {
 
 const activeText = page => page.evaluate(() => window.__coderoom.editor.editor.getValue())
 const terminal = page => page.locator('.term .xterm-rows')
+const fileTab = (page, name) => page.getByRole('navigation', { name: 'Open files' }).getByRole('button', { name, exact: true })
 const openPanel = (page, name) => page.getByRole('tab', { name }).click()
 
 test('editing, cursors, mouse pointer, files, run, chat, history and roles', async ({ browser }) => {
@@ -103,7 +105,7 @@ test('editing, cursors, mouse pointer, files, run, chat, history and roles', asy
   await alice.getByRole('button', { name: 'New file', exact: true }).click()
   await alice.getByLabel('File name').fill('ask.py')
   await alice.keyboard.press('Enter')
-  await expect(alice.getByRole('tab', { name: 'ask.py' })).toBeVisible()
+  await expect(fileTab(alice, 'ask.py')).toBeVisible()
   await alice.locator('.view-lines').click()
   await alice.keyboard.type('name = input("Who? ")\nprint("Hi " + name)')
   const askRow = bob.locator('.tree-item', { hasText: 'ask.py' })
@@ -125,7 +127,7 @@ test('editing, cursors, mouse pointer, files, run, chat, history and roles', asy
   await alice.locator('.tree-item[title="lab/ask.py"]').press('F2')
   await alice.getByLabel('File name').fill('greet.py')
   await alice.keyboard.press('Enter')
-  await expect(bob.getByRole('tab', { name: 'greet.py' })).toBeVisible()
+  await expect(fileTab(bob, 'greet.py')).toBeVisible()
 
   // Chat
   await openPanel(alice, 'Chat')
@@ -156,9 +158,9 @@ test('editing, cursors, mouse pointer, files, run, chat, history and roles', asy
   await openPanel(bob, 'People')
   await alice.locator('.tree-item', { hasText: 'greet.py' }).click()
   await bob.getByRole('button', { name: 'Follow Alice' }).first().click()
-  await expect(bob.getByRole('tab', { name: 'greet.py' })).toHaveAttribute('aria-selected', 'true')
+  await expect(fileTab(bob, 'greet.py')).toHaveAttribute('aria-current', 'page')
   await alice.locator('.tree-item', { hasText: 'main.js' }).click()
-  await expect(bob.getByRole('tab', { name: 'main.js' })).toHaveAttribute('aria-selected', 'true')
+  await expect(fileTab(bob, 'main.js')).toHaveAttribute('aria-current', 'page')
 
   // History: save, change, restore.
   await openPanel(alice, 'History')
@@ -253,4 +255,25 @@ test('pages, errors and the 404', async ({ browser }) => {
   await page.getByRole('button', { name: 'Send reset link' }).click()
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible()
   expect(problems).toEqual([])
+})
+
+test('pages meet WCAG AA in both themes', async ({ browser }) => {
+  const erin = await person(browser, 'Erin', [])
+  await erin.getByLabel('New room name').fill('Access')
+  await erin.getByRole('button', { name: 'Create room' }).click()
+  await expect(erin.locator('.monaco-editor .view-lines')).toContainText('Welcome')
+  const room = new URL(erin.url()).pathname
+  const found = []
+  for (const theme of ['dark', 'light']) {
+    for (const route of ['/', '/dashboard', '/settings', '/forgot', room]) {
+      await erin.goto(route)
+      await erin.evaluate(t => { document.documentElement.dataset.theme = t }, theme)
+      await erin.waitForSelector(route === room ? '.monaco-editor' : 'main')
+      await erin.waitForTimeout(300)
+      // Monaco's and xterm's own internals are not ours to change.
+      const { violations } = await new AxeBuilder({ page: erin }).withTags(['wcag2a', 'wcag2aa']).exclude('.monaco-editor').exclude('.xterm').analyze()
+      for (const v of violations) found.push(`${theme} ${route === room ? '/room' : route} ${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`)
+    }
+  }
+  expect(found).toEqual([])
 })

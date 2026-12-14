@@ -61,6 +61,16 @@ test('two users stay in sync, roles are enforced, and the room survives a restar
   a.provider.awareness.setLocalStateField('user', { name: 'Mallory' })
   await until(() => b.provider.awareness.getStates().get(a.doc.clientID)?.user.name === 'Alice', 'presence')
 
+  // Bob cannot remove or overwrite Alice's cursor.
+  b.provider.awareness.states.delete(a.doc.clientID)
+  b.provider.awareness.meta.set(a.doc.clientID, { clock: 1000, lastUpdated: Date.now() })
+  b.provider.awareness.emit('update', [{ added: [], updated: [], removed: [a.doc.clientID] }, 'local'])
+  await new Promise(resolve => setTimeout(resolve, 200))
+  assert.ok(a.provider.awareness.getStates().get(a.doc.clientID), 'still there for Alice')
+  const late = join(server.port, room, alice)
+  await until(() => late.provider.awareness.getStates().get(a.doc.clientID)?.user.name === 'Alice', 'still there on the server')
+  late.leave()
+
   // A viewer receives edits but cannot make them.
   const owner = channel(server.port, room, alice)
   const other = channel(server.port, room, bob)

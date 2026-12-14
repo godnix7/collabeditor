@@ -86,7 +86,7 @@ export async function openRoom ({ app, root, stale }, roomId) {
   const roleBadge = h('span.badge')
   const stack = h('div.avatars', { role: 'group', 'aria-label': 'People online' })
 
-  const tabs = h('div.tabs', { role: 'tablist', 'aria-label': 'Open files' })
+  const tabs = h('nav.tabs', { 'aria-label': 'Open files' })
   const editorHost = h('div.editor-host', { 'data-area': 'editor' })
   const tree = h('aside.explorer', { 'data-area': 'tree', 'aria-label': 'Explorer' })
   const terminal = h('section.terminal', { 'data-area': 'terminal', 'aria-label': 'Terminal' })
@@ -138,7 +138,7 @@ export async function openRoom ({ app, root, stale }, roomId) {
     tree,
     h('main.center', null, editorBar, editorHost, terminal),
     side,
-    h('footer.status', null, connection, roleBadge, typingNote, followNote, h('div.spacer'), language, cursor))
+    h('footer.status', { 'data-area': 'status' }, connection, roleBadge, typingNote, followNote, h('div.spacer'), language, cursor))
 
   root.replaceChildren(screen)
 
@@ -278,9 +278,10 @@ export async function openRoom ({ app, root, stale }, roomId) {
       Object.assign(room, { cid: m.cid, role: m.role, locked: m.locked, members: m.members, chat: m.chat, comments: m.comments, snapshots: m.snapshots, ice: m.ice, peers: m.peers })
       chat.render(); comments.render(); history.render(); applyRole()
       run.setRunning(m.running)
-      run.reset(m.backlog, m.runner)
+      run.reset(m.backlog)
       room.editor.refreshDecorations()
     },
+    runner: m => run.setRunner(m.runner),
     members (m) { room.members = m.members; people.render() },
     peers (m) { room.peers = m.peers; points.keep(m.peers); room.voice.keep(m.peers); people.render() },
     role (m) { room.role = m.role; applyRole(); toast(`You are now ${m.role === 'viewer' ? 'a viewer' : 'an editor'}.`); if (room.canEdit()) provider.disconnect(), provider.connect() },

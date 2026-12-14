@@ -82,13 +82,15 @@ export function createRun (room, host) {
     run,
     setRunning,
     output: chunk => term.write(paint(chunk)),
-    reset (backlog, runner) {
-      term.reset()
-      if (!backlog.length) term.write('\x1b[90mOutput from Run appears here for everyone in the room.\x1b[0m\r\n')
-      for (const chunk of backlog) term.write(paint(chunk))
+    setRunner (runner) {
       note.hidden = runner.mode === 'docker'
       note.replaceChildren(icon('TriangleAlert', 12), runner.mode === 'local' ? 'Not sandboxed' : 'Runner off')
       note.title = runner.mode === 'local' ? 'Programs run directly on the server computer, without a container.' : 'Docker is not running on the server.'
+    },
+    reset (backlog) {
+      term.reset()
+      if (!backlog.length) term.write('\x1b[90mOutput from Run appears here for everyone in the room.\x1b[0m\r\n')
+      for (const chunk of backlog) term.write(paint(chunk))
     },
     destroy () {
       removeEventListener('themechange', retheme)
