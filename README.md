@@ -78,6 +78,41 @@ sh scripts/cert.sh 192.168.1.20          # your computer's address
 HTTPS_CERT=certs/cert.pem HTTPS_KEY=certs/key.pem npm start
 ```
 
+### Open it from anywhere (ngrok link)
+
+For someone who is not on your Wi-Fi, for example on mobile data. Needs [ngrok](https://ngrok.com) installed
+and signed in once (`ngrok config add-authtoken <your token>`). The link is HTTPS, so voice chat works too.
+
+1. In the project folder (`apps/collab-code-editor`), start the server and leave this window open:
+
+   ```powershell
+   npm start
+   ```
+
+2. In a **second** window, open the tunnel and leave it open too:
+
+   ```powershell
+   ngrok http 3000
+   ```
+
+3. Copy the `https://….ngrok-free.dev` address from the **Forwarding** line and send it. On the first visit
+   ngrok shows a warning page: press **Visit Site**.
+
+To make the app's emails (invites, password reset) use that link instead of `localhost`, stop the server and
+start it with the link:
+
+```powershell
+$env:APP_URL='https://your-link.ngrok-free.dev'; npm start
+```
+
+Good to know:
+
+- The link works only while **both** windows stay open and the computer stays on. Close either and it stops.
+- The free plan gives a **new link** every time ngrok restarts, so send the new one.
+- If a phone shows a **blank white page** but incognito works, the browser is holding old data for the site:
+  tap the icon left of the address bar, **Site settings**, **Delete data**, then open the link again.
+- To stop: press `Ctrl+C` in each window.
+
 ### Settings (environment variables)
 
 | Variable | Default | Meaning |
